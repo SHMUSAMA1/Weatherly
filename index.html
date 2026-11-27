@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="script.js" defer></script>
+</head>
+
+<body>
+
+    <header class="site-header">
+        <h1>Weatherly</h1>
+
+        <!-- Search: JS listens for the "submit" event on this form -->
+        <form id="search-form" class="search-form" role="search">
+            <label for="city-input">City</label>
+            <input type="text" id="city-input" name="city" placeholder="Search for a city" autocomplete="off" required>
+            <button type="submit" id="search-btn">Search</button>
+        </form>
+    </header>
+
+    <main>
+
+        <!-- Status area: JS shows/hides these (the hidden attribute is removed/added) -->
+        <p id="loading" class="status" role="status" hidden>Loading weather&hellip;</p>
+        <p id="error" class="status status-error" role="alert" hidden></p>
+
+        <!-- Results: JS fills this section; aria-live announces updates to screen readers -->
+        <div id="results" aria-live="polite">
+
+            <!-- Current weather -->
+            <section id="current-weather" class="current" aria-labelledby="current-heading">
+                <h2 id="current-heading">Current weather</h2>
+
+                <p id="location-name" class="location">Islamabad, Pakistan</p>
+                <p id="current-date" class="date">Saturday, 28 November</p>
+
+                <div class="current-main">
+                    <span id="current-icon" class="icon" aria-hidden="true">&#9728;&#65039;</span>
+                    <p id="current-temp" class="temp">18&deg;C</p>
+                </div>
+                <p id="current-condition" class="condition">Clear sky</p>
+
+                <dl class="details">
+                    <div>
+                        <dt>Feels like</dt>
+                        <dd id="current-feels-like">17&deg;C</dd>
+                    </div>
+                    <div>
+                        <dt>Humidity</dt>
+                        <dd id="current-humidity">42%</dd>
+                    </div>
+                    <div>
+                        <dt>Wind</dt>
+                        <dd id="current-wind">8 km/h</dd>
+                    </div>
+                </dl>
+            </section>
+
+            <!-- Forecast: JS will generate one <li> per day. The samples below show the structure. -->
+            <section id="forecast" class="forecast" aria-labelledby="forecast-heading">
+                <h2 id="forecast-heading">7-day forecast</h2>
+
+                <ul id="forecast-list" class="forecast-list">
+                    <li class="forecast-day">
+                        <time datetime="2026-11-29">Sun</time>
+                        <span class="icon" aria-hidden="true">&#9925;</span>
+                        <p class="forecast-condition">Partly cloudy</p>
+                        <p class="forecast-temps">
+                            <span class="temp-max">21&deg;</span>
+                            <span class="temp-min">9&deg;</span>
+                        </p>
+                    </li>
+                    <li class="forecast-day">
+                        <time datetime="2026-11-30">Mon</time>
+                        <span class="icon" aria-hidden="true">&#127783;&#65039;</span>
+                        <p class="forecast-condition">Light rain</p>
+                        <p class="forecast-temps">
+                            <span class="temp-max">17&deg;</span>
+                            <span class="temp-min">8&deg;</span>
+                        </p>
+                    </li>
+                    <!-- ...repeat for the remaining days (or delete these samples once JS renders them) -->
+                </ul>
+            </section>
+
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <p>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a></p>
+    </footer>
+
+</body>
+
+</html>
