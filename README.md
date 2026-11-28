@@ -1,4 +1,4 @@
-# Weather Website
+# Weatherly
 
 A responsive weather website built with vanilla HTML, CSS, and JavaScript. Search for any city to see current conditions and a 7-day forecast, powered by the [Open-Meteo](https://open-meteo.com/) API. No API key, build step, or dependencies required.
 
@@ -68,4 +68,8 @@ Weather data is provided by [Open-Meteo.com](https://open-meteo.com/) under the 
 
 ## License
 
-<!-- Choose a license, for example MIT, and add a LICENSE file to the repo. -->
+Weatherly is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+
+**Note:** This license covers the Weatherly source code only. Weather data comes from
+[Open-Meteo.com](https://open-meteo.com/), whose free API is for non-commercial use.
+Anyone using this project commercially must follow Open-Meteo's terms.
