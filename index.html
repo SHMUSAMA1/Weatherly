@@ -1,98 +1,380 @@
 <!DOCTYPE html>
+<!--
+  ============================================================
+  WEATHERLY: index.html 
+  ============================================================
+
+  FEATURES ADDED IN THIS VERSION (and where they live in this file)
+    1. Unit toggle (°C / °F, km/h / mph)   -> Step 5
+    2. Manual light / dark theme toggle     -> Steps 2 and 5
+    3. Clear (x) button inside the search   -> Step 6
+    4. Recent searches + remembered city    -> Step 7
+    5. Extra details (pressure, visibility, UV, rain chance,
+       sunrise, sunset)                     -> Step 9
+    6. Background that follows the weather
+       and day/night                        -> Step 4
+
+  BUILD ORDER (read the numbered STEP comments top to bottom)
+    Step 1   Document setup (language, encoding, viewport)
+    Step 2   Apply the saved theme before the page paints
+    Step 3   Link the CSS and JavaScript files
+    Step 4   <body> and the data attributes used for theming
+    Step 5   Header: title, unit toggle, theme toggle
+    Step 6   Search form with the clear button
+    Step 7   Recent searches
+    Step 8   Loading and error messages
+    Step 9   Current weather and the details grid
+    Step 10  7-day forecast
+    Step 11  Footer with the required API credit
+
+-->
+
+<!--
+  STEP 1: Document setup
+  lang="en" tells browsers and screen readers which language the page is in,
+  so pronunciation and translation prompts work correctly.
+  The data-theme attribute is NOT written here: Step 2 and script.js add it
+  to this <html> element when the user picks a theme manually.
+-->
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Weatherly</title>
-    <link rel="stylesheet" href="styles.css">
-    <script src="script.js" defer></script>
+  <!-- UTF-8 lets the page show symbols such as the degree sign and emoji correctly. -->
+  <meta charset="UTF-8">
+
+  <!-- Makes the page use the real screen width on phones instead of a zoomed-out desktop layout. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="Author" content="Muhammad Usama">
+
+  <title>Weatherly</title>
+
+  <!--
+    STEP 2: Apply the saved theme BEFORE the page is painted
+    Why this tiny inline script exists: script.js is loaded with "defer", which
+    means it runs after the page has been parsed. If we waited for it, a user who
+    chose the dark theme last time would briefly see a light page flash first.
+    This script runs immediately, reads the saved choice from localStorage and sets
+    data-theme on <html>. CSS then picks the matching colors on the very first paint.
+      - "weatherly:theme" is the same storage key that script.js writes.
+      - The try/catch is required because some browsers block localStorage
+        (private mode, strict privacy settings). If it fails, we simply do nothing
+        and the page follows the visitor's system theme instead.
+      - It only accepts "light" or "dark", so a corrupted value can never apply.
+  -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("weatherly:theme");
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+      } catch (error) {
+        /* Storage is unavailable: fall back to the system theme. */
+      }
+    })();
+  </script>
+
+  <!--
+    STEP 3: Link the CSS and JavaScript
+    The stylesheet goes in <head> so the page is styled as it first appears.
+    "defer" on the script means: download it now, but run it only after the HTML
+    has been fully read. That guarantees every element below already exists when
+    script.js calls getElementById, so you do not need a "DOMContentLoaded" handler.
+  -->
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
 </head>
 
-<body>
+<!--
+  STEP 4: <body> and the data attributes used for theming
+  data-weather and data-time are custom attributes (any name starting with
+  "data-" is allowed). They are the bridge between JavaScript and CSS:
+    - script.js reads the weather code and the is_day flag from the API, then
+      sets data-weather ("clear", "cloudy", "fog", "rain", "snow" or "storm")
+      and data-time ("day" or "night") on this element.
+    - style.css has rules such as body[data-weather="rain"] that change the sky
+      colors. JavaScript never touches colors directly; it only flips attributes.
+  The values written here are the defaults before any weather has loaded.
+-->
 
-    <header class="site-header">
-        <h1>Weatherly</h1>
+<body data-weather="clear" data-time="day">
 
-        <!-- Search: JS listens for the "submit" event on this form -->
-        <form id="search-form" class="search-form" role="search">
-            <label for="city-input">City</label>
-            <input type="text" id="city-input" name="city" placeholder="Search for a city" autocomplete="off" required>
-            <button type="submit" id="search-btn">Search</button>
-        </form>
-    </header>
+  <!--
+    STEP 5: Header
+    <header> is a landmark region, so screen readers can jump straight to it.
+    It holds the title, the two toggles and (in Steps 6 and 7) the search tools.
+  -->
+  <header class="site-header">
+    <h1>Weatherly</h1>
 
-    <main>
+    <!-- Wrapper that keeps the two toggles together on the right of the title. -->
+    <div class="controls">
 
-        <!-- Status area: JS shows/hides these (the hidden attribute is removed/added) -->
-        <p id="loading" class="status" role="status" hidden>Loading weather&hellip;</p>
-        <p id="error" class="status status-error" role="alert" hidden></p>
+      <!--
+        5a. Unit toggle (°C / °F and km/h / mph)
+        role="group" plus aria-label tells assistive technology that these two
+        buttons belong together and what they control.
+        Each button:
+          - type="button" is important. Buttons default to type="submit" inside
+            forms; these are not inside a form, but being explicit prevents bugs
+            if you ever move them.
+          - data-units holds the value script.js should apply ("metric" or
+            "imperial"). JavaScript reads it with button.dataset.units.
+          - aria-pressed="true" or "false" tells screen readers which choice is
+            active. script.js keeps it in sync, and CSS styles the active button
+            using the selector [aria-pressed="true"], so one attribute drives both
+            accessibility and appearance.
+        Metric is pressed by default; script.js restores the saved choice on load.
+      -->
+      <div class="unit-toggle" role="group" aria-label="Measurement units">
+        <button type="button" class="unit-btn" data-units="metric" aria-pressed="true">&deg;C &middot; km/h</button>
+        <button type="button" class="unit-btn" data-units="imperial" aria-pressed="false">&deg;F &middot; mph</button>
+      </div>
 
-        <!-- Results: JS fills this section; aria-live announces updates to screen readers -->
-        <div id="results" aria-live="polite">
+      <!--
+        5b. Theme toggle (light / dark)
+        The button only contains an emoji, which has no useful text for screen
+        readers, so aria-label provides the accessible name. script.js updates
+        both the label ("Switch to dark theme" / "Switch to light theme") and the
+        icon each time the theme changes.
+        The emoji span is aria-hidden="true" so it is not read out twice.
+        The icon shown is the theme you would SWITCH TO: a moon while the page is
+        light, a sun while it is dark.
+      -->
+      <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Switch to dark theme">
+        <span id="theme-toggle-icon" aria-hidden="true">&#127769;</span>
+      </button>
+    </div>
 
-            <!-- Current weather -->
-            <section id="current-weather" class="current" aria-labelledby="current-heading">
-                <h2 id="current-heading">Current weather</h2>
+    <!--
+      STEP 6: Search form
+      role="search" marks this form as the site's search landmark.
+      script.js listens for the form's "submit" event, which fires both when the
+      Search button is clicked and when the user presses Enter inside the input.
+      Listening to "submit" (instead of "click" on the button) covers both cases.
+    -->
+    <form id="search-form" class="search-form" role="search">
 
-                <p id="location-name" class="location">Islamabad, Pakistan</p>
-                <p id="current-date" class="date">Saturday, 28 November</p>
+      <!--
+        Every input needs a label. This one is hidden visually by CSS (the
+        placeholder already explains it to sighted users) but screen readers still
+        read it. for="city-input" connects it to the input with that same id.
+      -->
+      <label for="city-input">City</label>
 
-                <div class="current-main">
-                    <span id="current-icon" class="icon" aria-hidden="true">&#9728;&#65039;</span>
-                    <p id="current-temp" class="temp">18&deg;C</p>
-                </div>
-                <p id="current-condition" class="condition">Clear sky</p>
+      <!--
+        6a. Wrapper for the input and the clear button
+        The wrapper is positioned relatively in CSS so the clear button can sit
+        inside the right edge of the text box.
+      -->
+      <div class="search-field">
+        <!--
+          Input attributes explained:
+            type="text"            plain text field
+            id / name              id is for the label and JavaScript; name is the field name
+            placeholder            hint shown while the box is empty
+            autocomplete="off"     stops the browser's own suggestions covering ours
+            required               the browser blocks an empty submit (script.js also
+                                   checks for spaces-only input, which "required" allows)
+        -->
+        <input type="text" id="city-input" name="city" placeholder="Search for a city" autocomplete="off" required>
 
-                <dl class="details">
-                    <div>
-                        <dt>Feels like</dt>
-                        <dd id="current-feels-like">17&deg;C</dd>
-                    </div>
-                    <div>
-                        <dt>Humidity</dt>
-                        <dd id="current-humidity">42%</dd>
-                    </div>
-                    <div>
-                        <dt>Wind</dt>
-                        <dd id="current-wind">8 km/h</dd>
-                    </div>
-                </dl>
-            </section>
+        <!--
+          6b. Clear button
+          type="button" is essential here. Inside a form, a button without a type
+          would SUBMIT the form, so clicking the x would trigger a search.
+          It starts with the "hidden" attribute (not shown); script.js removes it
+          as soon as the input contains text and adds it back when the box is empty.
+          aria-label gives the x symbol a real name for screen readers.
+        -->
+        <button type="button" id="clear-btn" class="clear-btn" aria-label="Clear search" hidden>&times;</button>
+      </div>
 
-            <!-- Forecast: JS will generate one <li> per day. The samples below show the structure. -->
-            <section id="forecast" class="forecast" aria-labelledby="forecast-heading">
-                <h2 id="forecast-heading">7-day forecast</h2>
+      <!-- This is the form's submit button: pressing it (or Enter) triggers the "submit" event. -->
+      <button type="submit" id="search-btn">Search</button>
+    </form>
 
-                <ul id="forecast-list" class="forecast-list">
-                    <li class="forecast-day">
-                        <time datetime="2026-11-29">Sun</time>
-                        <span class="icon" aria-hidden="true">&#9925;</span>
-                        <p class="forecast-condition">Partly cloudy</p>
-                        <p class="forecast-temps">
-                            <span class="temp-max">21&deg;</span>
-                            <span class="temp-min">9&deg;</span>
-                        </p>
-                    </li>
-                    <li class="forecast-day">
-                        <time datetime="2026-11-30">Mon</time>
-                        <span class="icon" aria-hidden="true">&#127783;&#65039;</span>
-                        <p class="forecast-condition">Light rain</p>
-                        <p class="forecast-temps">
-                            <span class="temp-max">17&deg;</span>
-                            <span class="temp-min">8&deg;</span>
-                        </p>
-                    </li>
-                    <!-- ...repeat for the remaining days (or delete these samples once JS renders them) -->
-                </ul>
-            </section>
+    <!--
+      STEP 7: Recent searches
+      <nav> with an aria-label is a navigation landmark for "jump back to a place".
+      It starts hidden because there is nothing to show on a first visit.
+      script.js does three things here:
+        1. saves each successful search in localStorage (up to 5 places),
+        2. builds one <li><button> per saved place inside the empty list below,
+        3. shows this whole <nav> only when at least one place is saved.
+      The most recent place is also reloaded automatically the next time the page
+      opens; that is how "remember the last searched city" works.
+      The list is left EMPTY on purpose: all items are generated by JavaScript.
+      The "Clear" button erases the saved history. Its aria-label is more
+      descriptive than the visible word, because "Clear" alone is ambiguous when
+      read out of context.
+    -->
+    <nav id="recent" class="recent" aria-label="Recent searches" hidden>
+      <span class="recent-label">Recent</span>
+      <ul id="recent-list" class="recent-list"></ul>
+      <button type="button" id="clear-recent" class="link-btn" aria-label="Clear recent searches">Clear</button>
+    </nav>
+  </header>
 
+  <!-- <main> wraps the page's main content; there should be only one per page. -->
+  <main>
+
+    <!--
+      STEP 8: Loading and error messages
+      Both are hidden at the start. script.js shows or hides them by toggling the
+      "hidden" attribute. They are separate elements because they mean different
+      things to assistive technology:
+        - role="status" is a polite announcement ("Loading weather...").
+        - role="alert" is urgent, so an error is announced immediately.
+      The error paragraph is empty: script.js writes the message into it.
+    -->
+    <p id="loading" class="status" role="status" hidden>Loading weather&hellip;</p>
+    <p id="error" class="status status-error" role="alert" hidden></p>
+
+    <!--
+      Results container
+      aria-live="polite" makes screen readers announce changes inside it (such as
+      a new city's weather) without interrupting whatever they are reading.
+    -->
+    <div id="results" aria-live="polite">
+
+      <!--
+        STEP 9: Current weather
+        aria-labelledby links the section to its heading so it is announced as
+        "Current weather, region". CSS hides that heading visually because the
+        city name below acts as the visible title.
+      -->
+      <section id="current-weather" class="current" aria-labelledby="current-heading">
+        <h2 id="current-heading">Current weather</h2>
+
+        <!-- Where and when. Each id is a slot that script.js fills with text. -->
+        <p id="location-name" class="location">Islamabad, Pakistan</p>
+        <p id="current-date" class="date">Saturday, 5 December</p>
+
+        <!--
+          The big temperature row: icon (emoji chosen from the weather code) next
+          to the temperature. The icon is decorative, so it is hidden from screen
+          readers; the condition text below says the same thing in words.
+        -->
+        <div class="current-main">
+          <span id="current-icon" class="icon" aria-hidden="true">&#9728;&#65039;</span>
+          <p id="current-temp" class="temp">18&deg;C</p>
         </div>
-    </main>
+        <p id="current-condition" class="condition">Clear sky</p>
 
-    <footer class="site-footer">
-        <p>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a></p>
-    </footer>
+        <!--
+          9b. Details grid
+          A <dl> (description list) is the correct element for label-and-value
+          pairs: <dt> is the label (the "term") and <dd> is the value (the
+          "description"). The wrapping <div> around each dt/dd pair is allowed in
+          HTML and gives CSS one box per item to lay out in a grid.
+
+          The first three items existed before. The six after them are new:
+            Pressure   -> from the API's current data (hPa)
+            Visibility -> from the hourly data for the current hour (meters)
+            UV index   -> today's maximum, from the daily data
+            Rain chance-> today's maximum probability, from the daily data
+            Sunrise / Sunset -> from the daily data, in the city's own time zone
+          Units that depend on the toggle (temperature, wind, pressure,
+          visibility) are recalculated by script.js when the unit button is pressed,
+          without asking the API again.
+        -->
+        <dl class="details">
+          <div>
+            <dt>Feels like</dt>
+            <dd id="current-feels-like">17&deg;C</dd>
+          </div>
+          <div>
+            <dt>Humidity</dt>
+            <dd id="current-humidity">42%</dd>
+          </div>
+          <div>
+            <dt>Wind</dt>
+            <dd id="current-wind">8 km/h</dd>
+          </div>
+          <div>
+            <dt>Pressure</dt>
+            <dd id="current-pressure">1015 hPa</dd>
+          </div>
+          <div>
+            <dt>Visibility</dt>
+            <dd id="current-visibility">10 km</dd>
+          </div>
+          <div>
+            <dt>UV index (max)</dt>
+            <dd id="current-uv">3.0 &middot; Moderate</dd>
+          </div>
+          <div>
+            <dt>Chance of rain</dt>
+            <dd id="current-rain-chance">10%</dd>
+          </div>
+          <div>
+            <dt>Sunrise</dt>
+            <dd id="current-sunrise">7:00 AM</dd>
+          </div>
+          <div>
+            <dt>Sunset</dt>
+            <dd id="current-sunset">5:00 PM</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!--
+        STEP 10: 7-day forecast
+        A list (<ul>) is the right element because the days are a series of
+        similar items. script.js empties this list and builds one <li> per day.
+        The two items below only show the structure of one day:
+          <time datetime="...">  the day label; the datetime attribute holds the
+                                 machine-readable date (YYYY-MM-DD)
+          .icon                  weather emoji, hidden from screen readers
+          .forecast-condition    the condition in words
+          .forecast-temps        high (temp-max) and low (temp-min); script.js adds
+                                 title="High" / title="Low" so the two numbers are
+                                 not ambiguous
+        Delete the samples once you trust the script, or leave them: they are
+        replaced on the first successful load either way.
+      -->
+      <section id="forecast" class="forecast" aria-labelledby="forecast-heading">
+        <h2 id="forecast-heading">7-day forecast</h2>
+
+        <ul id="forecast-list" class="forecast-list">
+          <li class="forecast-day">
+            <time datetime="2026-12-06">Sun</time>
+            <span class="icon" aria-hidden="true">&#9925;</span>
+            <p class="forecast-condition">Partly cloudy</p>
+            <p class="forecast-temps">
+              <span class="temp-max" title="High">21&deg;</span>
+              <span class="temp-min" title="Low">9&deg;</span>
+            </p>
+          </li>
+          <li class="forecast-day">
+            <time datetime="2026-12-07">Mon</time>
+            <span class="icon" aria-hidden="true">&#127783;&#65039;</span>
+            <p class="forecast-condition">Light rain</p>
+            <p class="forecast-temps">
+              <span class="temp-max" title="High">17&deg;</span>
+              <span class="temp-min" title="Low">8&deg;</span>
+            </p>
+          </li>
+        </ul>
+      </section>
+
+    </div>
+  </main>
+
+  <!--
+    STEP 11: Footer and API credit
+    Open-Meteo's free API requires a visible credit link. target="_blank" opens
+    it in a new tab; rel="noopener" stops the new tab from getting access to this
+    page (a security best practice for every target="_blank" link).
+    Keep this credit in place if you publish the site.
+  -->
+  <footer class="site-footer">
+    <p>&copy; 2026 Designed and built by
+      <a href="https://github.com/your-username" target="_blank" rel="noopener">Muhammad Usama</a>
+    </p>
+    <p>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a></p>
+  </footer>
 
 </body>
 

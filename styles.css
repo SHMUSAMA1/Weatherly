@@ -1,17 +1,41 @@
 /* ==========================================================
-   Weather site styles (linked from index.html)
-   Mobile-first: base styles are for phones, media queries
-   at the bottom add the wider layouts.
+   Weatherly: style.css
+   Mobile-first: base styles are for phones, media queries at
+   the bottom add the wider layouts.
+
+   Sections
+     1. Design tokens (light, system dark, manual dark)
+     2. Base styles
+     3. Sky background (changes with weather and day/night)
+     4. Header: title, toggles, search, recent searches
+     5. Status messages
+     6. Current weather and details grid
+     7. Forecast
+     8. Footer
+     9. Wider screens and motion preferences
    ========================================================== */
 
-/* ---------- Design tokens: change the look here ---------- */
+/* ==========================================================
+   1. DESIGN TOKENS
+   Colors live in CSS variables so a theme is just a different
+   set of values. Three blocks define them:
+     a) :root                      light theme (the default)
+     b) @media prefers-color-scheme dark theme for people whose system
+                                   is dark, unless they chose "light" manually
+     c) :root[data-theme="dark"]   dark theme chosen with the toggle button
+   Blocks b and c must contain the same dark values. Keep them identical
+   when you edit one.
+   ========================================================== */
 :root {
-  --sky-top: #b9d6ee;
-  --sky-bottom: #eaf2f8;
+  /* How light the sky gradient is at the top and bottom of the page.
+     Section 3 combines these with a hue that depends on the weather. */
+  --sky-l-top: 80%;
+  --sky-l-bottom: 94%;
+
   --ink: #12283a;
-  --ink-soft: #46606f;
+  --ink-soft: #3a5262;
   --panel: rgba(255, 255, 255, 0.62);
-  --line: rgba(18, 40, 58, 0.14);
+  --line: rgba(18, 40, 58, 0.16);
   --accent: #1d5c96;
   --accent-hover: #164a79;
   --on-accent: #ffffff;
@@ -21,13 +45,17 @@
   --error-ink: #8c1d18;
   --radius: 12px;
   --font: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  /* Tells the browser which native parts (scrollbars, form controls) to draw
+     light or dark. "light dark" means: follow the system. */
+  color-scheme: light dark;
 }
 
-/* Night sky for people who use dark mode */
+/* b) System dark mode, only when the user has NOT forced light */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --sky-top: #0c1a2a;
-    --sky-bottom: #1a3752;
+  :root:not([data-theme="light"]) {
+    --sky-l-top: 10%;
+    --sky-l-bottom: 22%;
     --ink: #e8f0f6;
     --ink-soft: #a9bccb;
     --panel: rgba(255, 255, 255, 0.07);
@@ -42,14 +70,40 @@
   }
 }
 
-/* ---------- Base ---------- */
+/* c) Dark mode chosen manually (script.js sets data-theme on <html>) */
+:root[data-theme="dark"] {
+  --sky-l-top: 10%;
+  --sky-l-bottom: 22%;
+  --ink: #e8f0f6;
+  --ink-soft: #a9bccb;
+  --panel: rgba(255, 255, 255, 0.07);
+  --line: rgba(232, 240, 246, 0.16);
+  --accent: #6fb2ec;
+  --accent-hover: #8fc4f2;
+  --on-accent: #0c1a2a;
+  --hot: #ff9a73;
+  --cool: #8cc4ee;
+  --error-bg: #4a1e1c;
+  --error-ink: #ffd4d0;
+  color-scheme: dark;
+}
+
+/* Manual light choice: keep native controls light too */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+/* ==========================================================
+   2. BASE STYLES
+   ========================================================== */
 *,
 *::before,
 *::after {
   box-sizing: border-box;
 }
 
-/* Makes the HTML "hidden" attribute always win (used by #loading and #error) */
+/* Makes the HTML "hidden" attribute always win, even over rules that set
+   display (used by #loading, #error, #clear-btn and #recent) */
 [hidden] {
   display: none !important;
 }
@@ -62,7 +116,6 @@ body {
   font-family: var(--font);
   line-height: 1.5;
   color: var(--ink);
-  background: var(--sky-bottom) linear-gradient(to bottom, var(--sky-top), var(--sky-bottom)) no-repeat;
 }
 
 :focus-visible {
@@ -86,7 +139,7 @@ main {
 
 /* Text that stays available to screen readers but is not drawn */
 .search-form label,
-.current > h2 {
+.current>h2 {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -96,32 +149,163 @@ main {
   white-space: nowrap;
 }
 
-/* ---------- Header and search ---------- */
+/* ==========================================================
+   3. SKY BACKGROUND
+   The background is built from three separate dials, so we do not need a
+   different gradient for every weather + theme + time combination:
+     --sky-hue   the color (0-360 on the color wheel), set by the weather
+     --sky-sat   how colorful it is, set by the weather
+     --dim       how much darker it gets at night
+   --sky-l-top / --sky-l-bottom (from the theme tokens above) set how light
+   the gradient is, so light and dark themes reuse the same weather colors.
+   script.js only sets the attributes data-weather and data-time on <body>;
+   the rules below do the rest.
+   ========================================================== */
+body {
+  --sky-hue: 205;
+  --sky-sat: 70%;
+  --hue-shift: 0;
+  --dim: 0%;
+
+  --sky-top: hsl(calc(var(--sky-hue) + var(--hue-shift)) var(--sky-sat) calc(var(--sky-l-top) - var(--dim)));
+  --sky-bottom: hsl(calc(var(--sky-hue) + var(--hue-shift)) var(--sky-sat) calc(var(--sky-l-bottom) - var(--dim)));
+
+  /* First value is a plain fallback color, then the gradient on top of it */
+  background: var(--sky-bottom) linear-gradient(to bottom, var(--sky-top), var(--sky-bottom)) no-repeat;
+}
+
+/* Weather: each rule only changes hue and saturation */
+body[data-weather="clear"] {
+  --sky-hue: 205;
+  --sky-sat: 75%;
+}
+
+body[data-weather="cloudy"] {
+  --sky-hue: 212;
+  --sky-sat: 18%;
+}
+
+body[data-weather="fog"] {
+  --sky-hue: 200;
+  --sky-sat: 8%;
+}
+
+body[data-weather="rain"] {
+  --sky-hue: 215;
+  --sky-sat: 30%;
+}
+
+body[data-weather="snow"] {
+  --sky-hue: 195;
+  --sky-sat: 28%;
+}
+
+body[data-weather="storm"] {
+  --sky-hue: 255;
+  --sky-sat: 28%;
+}
+
+/* Night: shift the hue toward indigo and make everything a little darker */
+body[data-time="night"] {
+  --hue-shift: 18;
+  --dim: 6%;
+}
+
+/* ==========================================================
+   4. HEADER
+   ========================================================== */
 .site-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding-block: 1.25rem;
+  gap: 0.75rem 1rem;
+  padding-block: 1.25rem 0.5rem;
 }
 
+/* margin-right: auto pushes the toggles to the far right of the row */
 .site-header h1 {
-  margin: 0;
+  margin: 0 auto 0 0;
   font-size: 1.25rem;
   font-weight: 600;
 }
 
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* ---- Unit toggle: two buttons that look like one segmented control ---- */
+.unit-toggle {
+  display: inline-flex;
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.unit-btn {
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.unit-btn+.unit-btn {
+  border-left: 1px solid var(--line);
+}
+
+.unit-btn:hover {
+  background: var(--line);
+}
+
+/* The active button is styled from the same aria-pressed attribute that
+   screen readers use, so the visual and accessible states cannot disagree */
+.unit-btn[aria-pressed="true"] {
+  font-weight: 600;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+/* ---- Theme toggle ---- */
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 1.15rem;
+  line-height: 1;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  background: var(--line);
+}
+
+/* ---- Search form ---- */
 .search-form {
   flex: 1 1 100%;
   display: flex;
   gap: 0.5rem;
 }
 
-.search-form input {
+/* The wrapper is the positioning context for the clear button */
+.search-field {
+  position: relative;
   flex: 1;
   min-width: 0;
-  padding: 0.7rem 0.9rem;
+}
+
+.search-field input {
+  width: 100%;
+  /* Extra space on the right so long text never runs under the clear button */
+  padding: 0.7rem 2.6rem 0.7rem 0.9rem;
   font: inherit;
   color: var(--ink);
   background: var(--panel);
@@ -129,11 +313,33 @@ main {
   border-radius: var(--radius);
 }
 
-.search-form input::placeholder {
+.search-field input::placeholder {
   color: var(--ink-soft);
 }
 
-.search-form button {
+/* The x button sits inside the right edge of the input, vertically centered */
+.clear-btn {
+  position: absolute;
+  top: 50%;
+  right: 0.4rem;
+  width: 1.9rem;
+  height: 1.9rem;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.clear-btn:hover {
+  color: var(--ink);
+  background: var(--line);
+}
+
+.search-form button[type="submit"] {
   padding: 0.7rem 1.25rem;
   font: inherit;
   font-weight: 600;
@@ -145,16 +351,69 @@ main {
   transition: background-color 0.15s;
 }
 
-.search-form button:hover {
+.search-form button[type="submit"]:hover {
   background: var(--accent-hover);
 }
 
-.search-form button:disabled {
+.search-form button[type="submit"]:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
 
-/* ---------- Status messages ---------- */
+/* ---- Recent searches ---- */
+.recent {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.recent-label {
+  color: var(--ink-soft);
+}
+
+.recent-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each saved place is a small pill-shaped button */
+.chip {
+  padding: 0.3rem 0.8rem;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.chip:hover {
+  background: var(--line);
+}
+
+/* A button that looks like a link */
+.link-btn {
+  padding: 0.3rem 0.25rem;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--accent);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* ==========================================================
+   5. STATUS MESSAGES
+   ========================================================== */
 .status {
   margin: 1rem 0;
   padding: 0.75rem 1rem;
@@ -167,7 +426,9 @@ main {
   background: var(--error-bg);
 }
 
-/* ---------- Current weather (sits directly on the sky) ---------- */
+/* ==========================================================
+   6. CURRENT WEATHER (sits directly on the sky)
+   ========================================================== */
 .current {
   padding-block: 1.5rem 2rem;
 }
@@ -212,17 +473,19 @@ main {
   font-size: 1.25rem;
 }
 
+/* Details grid: two columns on phones, three on wider screens.
+   Every item gets a thin line underneath, so any number of items stays tidy. */
 .details {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
+  column-gap: 1.5rem;
   margin: 1.5rem 0 0;
-  padding-top: 1.25rem;
   border-top: 1px solid var(--line);
 }
 
-.details > div + div {
-  padding-left: 1rem;
-  border-left: 1px solid var(--line);
+.details>div {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .details dt {
@@ -236,7 +499,9 @@ main {
   font-weight: 600;
 }
 
-/* ---------- Forecast: one panel, one row per day on phones ---------- */
+/* ==========================================================
+   7. FORECAST: one panel, one row per day on phones
+   ========================================================== */
 .forecast h2 {
   margin: 0 0 0.75rem;
   font-size: 1rem;
@@ -255,13 +520,13 @@ main {
 
 .forecast-day {
   display: grid;
-  grid-template-columns: 3.25rem 2.25rem 1fr auto;
+  grid-template-columns: 3.5rem 2.25rem 1fr auto;
   align-items: center;
   gap: 0.75rem;
   padding: 0.85rem 1rem;
 }
 
-.forecast-day + .forecast-day {
+.forecast-day+.forecast-day {
   border-top: 1px solid var(--line);
 }
 
@@ -294,7 +559,9 @@ main {
   color: var(--cool);
 }
 
-/* ---------- Footer ---------- */
+/* ==========================================================
+   8. FOOTER
+   ========================================================== */
 .site-footer {
   padding: 1.5rem 1.25rem;
   font-size: 0.875rem;
@@ -304,16 +571,19 @@ main {
 
 .site-footer p {
   margin: 0;
+  margin-top: 0.25rem;
 }
 
 .site-footer a {
   color: var(--accent);
 }
 
-/* ---------- Wider screens ---------- */
+/* ==========================================================
+   9. WIDER SCREENS AND MOTION PREFERENCES
+   ========================================================== */
 @media (min-width: 40rem) {
-  .search-form {
-    flex: 0 1 24rem;
+  .details {
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 
@@ -332,7 +602,7 @@ main {
     text-align: center;
   }
 
-  .forecast-day + .forecast-day {
+  .forecast-day+.forecast-day {
     border-top: 0;
     border-left: 1px solid var(--line);
   }
@@ -342,7 +612,6 @@ main {
   }
 }
 
-/* ---------- Motion preferences ---------- */
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
