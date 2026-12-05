@@ -1,95 +1,53 @@
 /* ==========================================================
-   Weatherly: style.css
-   Mobile-first: base styles are for phones, media queries at
-   the bottom add the wider layouts.
+   Weatherly: style.css  (golden-hour mountain design)
+
 
    Sections
-     1. Design tokens (light, system dark, manual dark)
+     1. Design tokens (dark default, light variant)
      2. Base styles
-     3. Sky background (changes with weather and day/night)
-     4. Header: title, toggles, search, recent searches
+     3. The scene: sky, sun/moon and mountains (follows weather + day/night)
+     4. Header: title, search, units, theme button, recent searches
      5. Status messages
-     6. Current weather and details grid
-     7. Forecast
+     6. Current weather
+     7. Forecast band
      8. Footer
      9. Wider screens and motion preferences
    ========================================================== */
 
 /* ==========================================================
    1. DESIGN TOKENS
-   Colors live in CSS variables so a theme is just a different
-   set of values. Three blocks define them:
-     a) :root                      light theme (the default)
-     b) @media prefers-color-scheme dark theme for people whose system
-                                   is dark, unless they chose "light" manually
-     c) :root[data-theme="dark"]   dark theme chosen with the toggle button
-   Blocks b and c must contain the same dark values. Keep them identical
-   when you edit one.
+   The page has two parts:
+     - the SCENE at the top (sky + mountains), which is always dark at
+       its bottom edge, so the hero text is always white
+     - the BAND at the bottom (7-day forecast + footer), which is dark
+       by default and turns light when script.js sets data-theme="light"
    ========================================================== */
 :root {
-  /* How light the sky gradient is at the top and bottom of the page.
-     Section 3 combines these with a hue that depends on the weather. */
-  --sky-l-top: 80%;
-  --sky-l-bottom: 94%;
+  --font: "Roboto", "Helvetica Neue", "Segoe UI", system-ui, -apple-system, sans-serif;
 
-  --ink: #12283a;
-  --ink-soft: #3a5262;
-  --panel: rgba(255, 255, 255, 0.62);
-  --line: rgba(18, 40, 58, 0.16);
-  --accent: #1d5c96;
-  --accent-hover: #164a79;
-  --on-accent: #ffffff;
-  --hot: #b3361b;
-  --cool: #2f6a99;
-  --error-bg: #fde8e6;
-  --error-ink: #8c1d18;
-  --radius: 12px;
-  --font: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+  /* Colors of the page below the scene (dark theme = default) */
+  --base: #14110f;
+  --band: #14110f;
+  --band-text: #ffffff;
+  --band-soft: rgba(255, 255, 255, 0.64);
+  --band-faint: rgba(255, 255, 255, 0.44);
+  --band-line: rgba(255, 255, 255, 0.22);
+  --band-accent: #f8d44c;
 
-  /* Tells the browser which native parts (scrollbars, form controls) to draw
-     light or dark. "light dark" means: follow the system. */
-  color-scheme: light dark;
-}
+  /* The yellow used for the big temperature (the scene is dark in both themes) */
+  --accent: #f8d44c;
 
-/* b) System dark mode, only when the user has NOT forced light */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --sky-l-top: 10%;
-    --sky-l-bottom: 22%;
-    --ink: #e8f0f6;
-    --ink-soft: #a9bccb;
-    --panel: rgba(255, 255, 255, 0.07);
-    --line: rgba(232, 240, 246, 0.16);
-    --accent: #6fb2ec;
-    --accent-hover: #8fc4f2;
-    --on-accent: #0c1a2a;
-    --hot: #ff9a73;
-    --cool: #8cc4ee;
-    --error-bg: #4a1e1c;
-    --error-ink: #ffd4d0;
-  }
-}
-
-/* c) Dark mode chosen manually (script.js sets data-theme on <html>) */
-:root[data-theme="dark"] {
-  --sky-l-top: 10%;
-  --sky-l-bottom: 22%;
-  --ink: #e8f0f6;
-  --ink-soft: #a9bccb;
-  --panel: rgba(255, 255, 255, 0.07);
-  --line: rgba(232, 240, 246, 0.16);
-  --accent: #6fb2ec;
-  --accent-hover: #8fc4f2;
-  --on-accent: #0c1a2a;
-  --hot: #ff9a73;
-  --cool: #8cc4ee;
-  --error-bg: #4a1e1c;
-  --error-ink: #ffd4d0;
   color-scheme: dark;
 }
 
-/* Manual light choice: keep native controls light too */
+/* Light variant: only the forecast band and footer change */
 :root[data-theme="light"] {
+  --band: #f4efe9;
+  --band-text: #1c2233;
+  --band-soft: rgba(28, 34, 51, 0.7);
+  --band-faint: rgba(28, 34, 51, 0.5);
+  --band-line: rgba(28, 34, 51, 0.18);
+  --band-accent: #8a5300;
   color-scheme: light;
 }
 
@@ -102,8 +60,7 @@
   box-sizing: border-box;
 }
 
-/* Makes the HTML "hidden" attribute always win, even over rules that set
-   display (used by #loading, #error, #clear-btn and #recent) */
+/* Makes the HTML "hidden" attribute always win, even over rules that set display */
 [hidden] {
   display: none !important;
 }
@@ -113,33 +70,23 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  position: relative;
+  isolation: isolate; /* keeps the scene layers (z-index -1) inside the page */
   font-family: var(--font);
   line-height: 1.5;
-  color: var(--ink);
+  color: #ffffff;
+  background-color: var(--base);
 }
 
+/* Focus ring uses the current text color, so it is visible on every background */
 :focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-}
-
-/* Keeps content readable and centered on wide screens */
-.site-header,
-main {
-  width: 100%;
-  max-width: 52rem;
-  margin-inline: auto;
-  padding-inline: 1.25rem;
-}
-
-main {
-  flex: 1;
-  padding-block: 0.5rem 2rem;
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
 }
 
 /* Text that stays available to screen readers but is not drawn */
 .search-form label,
-.current>h2 {
+.current > h2 {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -149,184 +96,244 @@ main {
   white-space: nowrap;
 }
 
+/* Keeps content aligned to the same left and right edges on wide screens */
+.site-header,
+main {
+  width: 100%;
+  max-width: 76rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
 /* ==========================================================
-   3. SKY BACKGROUND
-   The background is built from three separate dials, so we do not need a
-   different gradient for every weather + theme + time combination:
-     --sky-hue   the color (0-360 on the color wheel), set by the weather
-     --sky-sat   how colorful it is, set by the weather
-     --dim       how much darker it gets at night
-   --sky-l-top / --sky-l-bottom (from the theme tokens above) set how light
-   the gradient is, so light and dark themes reuse the same weather colors.
-   script.js only sets the attributes data-weather and data-time on <body>;
-   the rules below do the rest.
+   3. THE SCENE
+   Two decorative layers sit behind everything:
+     body::before  the sky, plus the sun (or moon)
+     body::after   the mountains, drawn as a mask (see below)
+   script.js only sets data-weather and data-time on <body>. The rules
+   in this section turn those two attributes into colors.
    ========================================================== */
 body {
-  --sky-hue: 205;
-  --sky-sat: 70%;
-  --hue-shift: 0;
-  --dim: 0%;
+  /* How tall the scene is (sky + mountains) */
+  --hero-h: clamp(34rem, 40vw, 44rem);
 
-  --sky-top: hsl(calc(var(--sky-hue) + var(--hue-shift)) var(--sky-sat) calc(var(--sky-l-top) - var(--dim)));
-  --sky-bottom: hsl(calc(var(--sky-hue) + var(--hue-shift)) var(--sky-sat) calc(var(--sky-l-bottom) - var(--dim)));
+  /* Sky colors from the top of the page down to the horizon */
+  --sky-top: #f3957a;
+  --sky-mid: #f8b394;
+  --sky-low: #fbd0b0;
 
-  /* First value is a plain fallback color, then the gradient on top of it */
-  background: var(--sky-bottom) linear-gradient(to bottom, var(--sky-top), var(--sky-bottom)) no-repeat;
+  /* Sun (or moon): color, strength (0 = hidden), size and position */
+  --orb-rgb: 252, 226, 140;
+  --orb-a: 1;
+  --orb-r: 3.4rem;
+  --orb-x: 74%;
+  --orb-y: 50%;
+
+  /* Mountain tint and the color of text that sits on the sky (header) */
+  --mountain: #414a68;
+  --ink-rgb: 28, 34, 51;
+
+  /* Two small SVG images, stored once and reused as masks below */
+  --mountains-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%221400%22 height=%22350%22 viewBox=%220 0 1400 350%22 preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3ClinearGradient id=%22f%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%22.62%22 stop-color=%22%23000%22 stop-opacity=%220%22/%3E%3Cstop offset=%221%22 stop-color=%22%23000%22 stop-opacity=%221%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill=%22%23000%22 fill-opacity=%220.42%22 d=%22M0 36 L10 39 L20 45 L30 52 L40 56 L50 59 L60 62 L70 64 L80 70 L90 78 L100 82 L110 85 L120 89 L130 93 L140 98 L150 100 L160 94 L170 85 L180 79 L190 72 L200 66 L210 61 L220 53 L230 42 L240 36 L250 31 L260 23 L270 15 L280 25 L290 32 L300 40 L310 50 L320 57 L330 62 L340 67 L350 70 L360 75 L370 84 L380 90 L390 93 L400 98 L410 103 L420 108 L430 111 L440 108 L450 101 L460 95 L470 91 L480 86 L490 91 L500 95 L510 95 L520 98 L530 104 L540 110 L550 113 L560 111 L570 106 L580 102 L590 101 L600 97 L610 91 L620 85 L630 78 L640 71 L650 68 L660 64 L670 57 L680 51 L690 45 L700 39 L710 49 L720 58 L730 62 L740 65 L750 71 L760 75 L770 80 L780 85 L790 86 L800 88 L810 95 L820 100 L830 105 L840 111 L850 113 L860 114 L870 118 L880 116 L890 111 L900 106 L910 99 L920 92 L930 89 L940 86 L950 90 L960 94 L970 99 L980 103 L990 105 L1000 105 L1010 99 L1020 91 L1030 86 L1040 80 L1050 73 L1060 67 L1070 58 L1080 46 L1090 39 L1100 33 L1110 43 L1120 53 L1130 61 L1140 66 L1150 74 L1160 83 L1170 88 L1180 92 L1190 95 L1200 97 L1210 99 L1220 97 L1230 92 L1240 86 L1250 81 L1260 76 L1270 72 L1280 70 L1290 64 L1300 68 L1310 74 L1320 79 L1330 74 L1340 70 L1350 64 L1360 54 L1370 48 L1380 44 L1390 39 L1400 34 V350 H0Z%22/%3E%3Cpath fill=%22%23000%22 fill-opacity=%220.5%22 d=%22M0 136 L10 134 L20 129 L30 124 L40 118 L50 111 L60 109 L70 106 L80 108 L90 112 L100 116 L110 121 L120 128 L130 134 L140 136 L150 137 L160 141 L170 143 L180 146 L190 149 L200 148 L210 147 L220 150 L230 154 L240 156 L250 155 L260 152 L270 149 L280 149 L290 149 L300 145 L310 141 L320 136 L330 129 L340 126 L350 132 L360 133 L370 135 L380 138 L390 141 L400 147 L410 153 L420 155 L430 156 L440 155 L450 152 L460 149 L470 146 L480 140 L490 132 L500 129 L510 126 L520 122 L530 120 L540 115 L550 108 L560 105 L570 103 L580 109 L590 113 L600 117 L610 119 L620 123 L630 129 L640 132 L650 133 L660 137 L670 140 L680 145 L690 152 L700 156 L710 154 L720 151 L730 149 L740 146 L750 145 L760 140 L770 132 L780 127 L790 125 L800 121 L810 118 L820 123 L830 125 L840 130 L850 137 L860 142 L870 145 L880 147 L890 148 L900 149 L910 149 L920 145 L930 139 L940 134 L950 130 L960 127 L970 126 L980 124 L990 118 L1000 112 L1010 109 L1020 114 L1030 120 L1040 125 L1050 126 L1060 127 L1070 132 L1080 136 L1090 140 L1100 144 L1110 146 L1120 148 L1130 153 L1140 153 L1150 150 L1160 148 L1170 143 L1180 137 L1190 135 L1200 133 L1210 126 L1220 128 L1230 131 L1240 133 L1250 139 L1260 146 L1270 148 L1280 149 L1290 152 L1300 150 L1310 148 L1320 147 L1330 140 L1340 133 L1350 129 L1360 126 L1370 121 L1380 118 L1390 112 L1400 115 V350 H0Z%22/%3E%3Cpath fill=%22%23000%22 fill-opacity=%220.64%22 d=%22M0 135 L10 139 L20 144 L30 146 L40 148 L50 149 L60 149 L70 152 L80 156 L90 157 L100 158 L110 161 L120 163 L130 166 L140 171 L150 174 L160 174 L170 176 L180 178 L190 179 L200 182 L210 182 L220 181 L230 182 L240 185 L250 187 L260 190 L270 192 L280 192 L290 194 L300 198 L310 200 L320 201 L330 201 L340 200 L350 200 L360 203 L370 204 L380 203 L390 204 L400 205 L410 207 L420 211 L430 213 L440 211 L450 209 L460 208 L470 207 L480 205 L490 203 L500 199 L510 195 L520 198 L530 200 L540 203 L550 205 L560 206 L570 207 L580 212 L590 215 L600 215 L610 216 L620 216 L630 216 L640 218 L650 220 L660 219 L670 219 L680 220 L690 221 L700 224 L710 226 L720 224 L730 223 L740 223 L750 222 L760 221 L770 221 L780 217 L790 214 L800 213 L810 212 L820 211 L830 211 L840 209 L850 207 L860 207 L870 208 L880 207 L890 205 L900 203 L910 199 L920 198 L930 197 L940 194 L950 190 L960 188 L970 189 L980 193 L990 197 L1000 199 L1010 199 L1020 202 L1030 204 L1040 206 L1050 209 L1060 209 L1070 207 L1080 208 L1090 210 L1100 211 L1110 213 L1120 214 L1130 214 L1140 216 L1150 220 L1160 222 L1170 222 L1180 220 L1190 218 L1200 216 L1210 216 L1220 214 L1230 210 L1240 208 L1250 206 L1260 205 L1270 206 L1280 205 L1290 202 L1300 201 L1310 200 L1320 199 L1330 198 L1340 196 L1350 190 L1360 187 L1370 185 L1380 183 L1390 180 L1400 178 V350 H0Z%22/%3E%3Crect width=%221400%22 height=%22350%22 fill=%22url%28%23f%29%22/%3E%3C/svg%3E");
+  --pin-mask: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath fill=%27none%27 stroke=%27%23000%27 stroke-width=%271.8%27 stroke-linejoin=%27round%27 d=%27M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z%27/%3E%3Ccircle cx=%2712%27 cy=%279.5%27 r=%272.4%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%271.8%27/%3E%3C/svg%3E");
 }
 
-/* Weather: each rule only changes hue and saturation */
-body[data-weather="clear"] {
-  --sky-hue: 205;
-  --sky-sat: 75%;
+body::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--hero-h);
+  z-index: -1;
+  background:
+    radial-gradient(circle var(--orb-r) at var(--orb-x) var(--orb-y),
+      rgba(var(--orb-rgb), var(--orb-a)) 90%, transparent 100%),
+    radial-gradient(circle 26rem at var(--orb-x) var(--orb-y),
+      rgba(var(--orb-rgb), calc(var(--orb-a) * 0.45)), transparent 70%),
+    linear-gradient(to bottom, var(--sky-top) 0%, var(--sky-mid) 50%, var(--sky-low) 100%);
 }
 
+/* The mountains.
+   The shape comes from an SVG image used as a MASK: where the SVG is
+   opaque the element shows, where it is transparent the sky shows through.
+   The SVG has three overlapping ridges with different opacities (far ridges
+   are fainter, near ridges darker), and the bottom fades fully opaque.
+   The color is a plain gradient, so it can change with the weather. */
+body::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--hero-h) * 0.38);
+  height: calc(var(--hero-h) * 0.62);
+  z-index: -1;
+  background: linear-gradient(to bottom, var(--mountain) 0%, var(--mountain) 58%, var(--base) 100%);
+  -webkit-mask: var(--mountains-mask) center / 100% 100% no-repeat;
+  mask: var(--mountains-mask) center / 100% 100% no-repeat;
+  /* Keep the ridge's natural proportions (cropped at the edges) instead of
+     squeezing it on narrow screens; very wide screens stretch it, see section 9 */
+  -webkit-mask-size: auto 100%;
+  mask-size: auto 100%;
+}
+
+/* ---- Weather (daytime) ---- */
 body[data-weather="cloudy"] {
-  --sky-hue: 212;
-  --sky-sat: 18%;
+  --sky-top: #b3a5a6; --sky-mid: #c9bcb8; --sky-low: #ded2c8;
+  --orb-a: 0.35;
+  --mountain: #4a5069;
 }
-
 body[data-weather="fog"] {
-  --sky-hue: 200;
-  --sky-sat: 8%;
+  --sky-top: #b9bec4; --sky-mid: #ced2d6; --sky-low: #e2e4e6;
+  --orb-a: 0.2;
+  --mountain: #5a6178;
 }
-
 body[data-weather="rain"] {
-  --sky-hue: 215;
-  --sky-sat: 30%;
+  --sky-top: #66768d; --sky-mid: #8392a6; --sky-low: #a1adbc;
+  --orb-a: 0;
+  --mountain: #2f3850;
+  --ink-rgb: 255, 255, 255;
 }
-
 body[data-weather="snow"] {
-  --sky-hue: 195;
-  --sky-sat: 28%;
+  --sky-top: #a9bbd0; --sky-mid: #c6d4e3; --sky-low: #e0e8f1;
+  --orb-a: 0;
+  --mountain: #55627e;
 }
-
 body[data-weather="storm"] {
-  --sky-hue: 255;
-  --sky-sat: 28%;
+  --sky-top: #46425f; --sky-mid: #5e5978; --sky-low: #7a7692;
+  --orb-a: 0;
+  --mountain: #232842;
+  --ink-rgb: 255, 255, 255;
 }
 
-/* Night: shift the hue toward indigo and make everything a little darker */
+/* ---- Night: a deep indigo sky and a small pale moon ---- */
 body[data-time="night"] {
-  --hue-shift: 18;
-  --dim: 6%;
+  --sky-top: #0f1530; --sky-mid: #1e2850; --sky-low: #3a4577;
+  --orb-rgb: 226, 232, 255;
+  --orb-a: 1;
+  --orb-r: 2.4rem;
+  --mountain: #080b18;
+  --ink-rgb: 255, 255, 255;
+}
+/* Cloudy, foggy, rainy or snowy nights: no moon, a flatter sky */
+body[data-time="night"][data-weather="cloudy"],
+body[data-time="night"][data-weather="fog"],
+body[data-time="night"][data-weather="rain"],
+body[data-time="night"][data-weather="snow"] {
+  --sky-top: #151a29; --sky-mid: #232a3d; --sky-low: #3a4256;
+  --orb-a: 0;
+  --mountain: #090c16;
+}
+body[data-time="night"][data-weather="storm"] {
+  --sky-top: #14122a; --sky-mid: #231f40; --sky-low: #3a3560;
+  --orb-a: 0;
+  --mountain: #07081a;
 }
 
 /* ==========================================================
    4. HEADER
+   The pieces are re-ordered with the CSS "order" property, so the
+   HTML can stay as it is: title | search | units | (space) | theme button.
+   Everything here sits on the sky, so it uses --ink-rgb, which is dark
+   on light skies and white on dark skies.
    ========================================================== */
 .site-header {
+  --ink: rgb(var(--ink-rgb));
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem 1rem;
-  padding-block: 1.25rem 0.5rem;
-}
-
-/* margin-right: auto pushes the toggles to the far right of the row */
-.site-header h1 {
-  margin: 0 auto 0 0;
-  font-size: 1.25rem;
-  font-weight: 600;
-}
-
-.controls {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-/* ---- Unit toggle: two buttons that look like one segmented control ---- */
-.unit-toggle {
-  display: inline-flex;
-  overflow: hidden;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
-
-.unit-btn {
-  padding: 0.5rem 0.75rem;
-  font: inherit;
-  font-size: 0.875rem;
+  gap: 0.75rem 1.5rem;
+  padding-block: 1.25rem 0;
   color: var(--ink);
-  background: transparent;
-  border: 0;
-  cursor: pointer;
 }
 
-.unit-btn+.unit-btn {
-  border-left: 1px solid var(--line);
+/* .controls only groups the two toggles in the HTML. "display: contents"
+   removes its box so each toggle can be placed on its own. */
+.controls {
+  display: contents;
 }
 
-.unit-btn:hover {
-  background: var(--line);
-}
-
-/* The active button is styled from the same aria-pressed attribute that
-   screen readers use, so the visual and accessible states cannot disagree */
-.unit-btn[aria-pressed="true"] {
-  font-weight: 600;
-  color: var(--on-accent);
-  background: var(--accent);
-}
-
-/* ---- Theme toggle ---- */
-.theme-toggle {
-  display: grid;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
+.site-header h1 {
+  order: 1;
+  margin: 0;
   font-size: 1.15rem;
-  line-height: 1;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  cursor: pointer;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
-.theme-toggle:hover {
-  background: var(--line);
+.theme-toggle {
+  order: 2;
+  margin-left: auto;
 }
 
-/* ---- Search form ---- */
 .search-form {
+  order: 3;
   flex: 1 1 100%;
   display: flex;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.75rem;
 }
 
-/* The wrapper is the positioning context for the clear button */
+.unit-toggle {
+  order: 4;
+}
+
+.recent {
+  order: 5;
+}
+
+/* ---- Search ---- */
 .search-field {
   position: relative;
   flex: 1;
   min-width: 0;
 }
 
+/* Map-pin icon, drawn with a mask so it takes the text color */
+.search-field::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 1.05rem;
+  height: 1.05rem;
+  transform: translateY(-50%);
+  background: rgba(var(--ink-rgb), 0.85);
+  -webkit-mask: var(--pin-mask) center / contain no-repeat;
+  mask: var(--pin-mask) center / contain no-repeat;
+  pointer-events: none;
+}
+
 .search-field input {
   width: 100%;
-  /* Extra space on the right so long text never runs under the clear button */
-  padding: 0.7rem 2.6rem 0.7rem 0.9rem;
+  padding: 0.6rem 2.2rem 0.6rem 1.9rem;
   font: inherit;
+  font-size: 0.95rem;
   color: var(--ink);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(var(--ink-rgb), 0.45);
+  border-radius: 0;
 }
 
 .search-field input::placeholder {
-  color: var(--ink-soft);
+  color: rgba(var(--ink-rgb), 0.7);
 }
 
-/* The x button sits inside the right edge of the input, vertically centered */
+.search-field input:focus {
+  border-bottom-color: var(--ink);
+}
+
 .clear-btn {
   position: absolute;
   top: 50%;
-  right: 0.4rem;
-  width: 1.9rem;
-  height: 1.9rem;
-  font-size: 1.25rem;
+  right: 0;
+  width: 1.8rem;
+  height: 1.8rem;
+  font-size: 1.2rem;
   line-height: 1;
-  color: var(--ink-soft);
+  color: rgba(var(--ink-rgb), 0.8);
   background: transparent;
   border: 0;
   border-radius: 50%;
@@ -336,28 +343,87 @@ body[data-time="night"] {
 
 .clear-btn:hover {
   color: var(--ink);
-  background: var(--line);
+  background: rgba(var(--ink-rgb), 0.12);
 }
 
 .search-form button[type="submit"] {
-  padding: 0.7rem 1.25rem;
+  padding: 0.5rem 1.1rem;
   font: inherit;
+  font-size: 0.72rem;
   font-weight: 600;
-  color: var(--on-accent);
-  background: var(--accent);
-  border: 0;
-  border-radius: var(--radius);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid rgba(var(--ink-rgb), 0.55);
+  border-radius: 999px;
   cursor: pointer;
-  transition: background-color 0.15s;
+  transition: background-color 0.15s, color 0.15s;
 }
 
 .search-form button[type="submit"]:hover {
-  background: var(--accent-hover);
+  color: var(--sky-mid);
+  background: var(--ink);
 }
 
 .search-form button[type="submit"]:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* ---- Unit toggle: plain text with a divider ---- */
+.unit-toggle {
+  display: inline-flex;
+  align-items: center;
+}
+
+.unit-btn {
+  padding: 0.25rem 0.75rem;
+  font: inherit;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  color: rgba(var(--ink-rgb), 0.6);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.unit-btn:first-child {
+  padding-left: 0;
+}
+
+.unit-btn + .unit-btn {
+  border-left: 1px solid rgba(var(--ink-rgb), 0.45);
+}
+
+.unit-btn:hover {
+  color: var(--ink);
+}
+
+/* The active unit is styled from the same aria-pressed attribute that
+   screen readers use, so what you see and what they hear always agree */
+.unit-btn[aria-pressed="true"] {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* ---- Theme toggle ---- */
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid rgba(var(--ink-rgb), 0.45);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  background: rgba(var(--ink-rgb), 0.12);
 }
 
 /* ---- Recent searches ---- */
@@ -366,12 +432,15 @@ body[data-time="night"] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
+  gap: 0.5rem 0.75rem;
+  font-size: 0.8rem;
 }
 
 .recent-label {
-  color: var(--ink-soft);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(var(--ink-rgb), 0.75);
 }
 
 .recent-list {
@@ -383,28 +452,28 @@ body[data-time="night"] {
   list-style: none;
 }
 
-/* Each saved place is a small pill-shaped button */
 .chip {
-  padding: 0.3rem 0.8rem;
+  padding: 0.25rem 0.85rem;
   font: inherit;
-  font-size: 0.875rem;
+  font-size: 0.8rem;
   color: var(--ink);
-  background: var(--panel);
-  border: 1px solid var(--line);
+  background: rgba(var(--ink-rgb), 0.08);
+  border: 1px solid rgba(var(--ink-rgb), 0.4);
   border-radius: 999px;
   cursor: pointer;
 }
 
 .chip:hover {
-  background: var(--line);
+  background: rgba(var(--ink-rgb), 0.18);
 }
 
-/* A button that looks like a link */
 .link-btn {
-  padding: 0.3rem 0.25rem;
+  padding: 0.25rem;
   font: inherit;
-  font-size: 0.875rem;
-  color: var(--accent);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
   text-decoration: underline;
   background: none;
   border: 0;
@@ -412,203 +481,381 @@ body[data-time="night"] {
 }
 
 /* ==========================================================
-   5. STATUS MESSAGES
+   5. STATUS MESSAGES (frosted dark glass)
    ========================================================== */
 .status {
-  margin: 1rem 0;
-  padding: 0.75rem 1rem;
-  border-radius: var(--radius);
-  background: var(--panel);
+  margin: 1rem 0 0;
+  padding: 0.75rem 1.1rem;
+  color: #ffffff;
+  background: rgba(20, 17, 15, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
 
 .status-error {
-  color: var(--error-ink);
-  background: var(--error-bg);
+  background: rgba(125, 30, 28, 0.85);
 }
 
 /* ==========================================================
-   6. CURRENT WEATHER (sits directly on the sky)
+   6. CURRENT WEATHER
+   A grid places the pieces. ".current-main" only wraps the icon and
+   the temperature in the HTML; "display: contents" lets both take part
+   in the grid directly.
+   Phones:   place / date / [icon temp] / condition / details (stacked)
+   Desktop:  icon | place, date, temperature, condition | details
    ========================================================== */
+#results {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
 .current {
-  padding-block: 1.5rem 2rem;
-}
-
-.location {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 600;
-}
-
-.date {
-  margin: 0 0 1rem;
-  color: var(--ink-soft);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "location location"
+    "date     date"
+    "icon     temp"
+    "condition condition"
+    "details  details";
+  column-gap: 1.25rem;
+  align-items: center;
+  /* Keeps the page's top part at least as tall as the scene, so the forecast
+     band never starts in the middle of the mountains' fade. Extra space goes
+     at the bottom, where the scene is already dark. */
+  align-content: start;
+  min-height: calc(var(--hero-h) - 5.5rem);
+  padding-block: 8rem 2.5rem;
+  color: #ffffff;
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.3);
 }
 
 .current-main {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
+  display: contents;
 }
 
-.icon {
-  line-height: 1;
+.location {
+  grid-area: location;
+  margin: 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.date {
+  grid-area: date;
+  margin: 0.2rem 0 0.4rem;
+  font-size: 1.2rem;
+  font-weight: 500;
 }
 
 .current .icon {
+  grid-area: icon;
+  justify-self: center;
   font-size: 4rem;
+  line-height: 1;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.3));
 }
 
-/* The big number is the one loud thing on the page */
+/* The big yellow number is the centerpiece, as in the reference design */
 .temp {
+  grid-area: temp;
   margin: 0;
-  font-size: clamp(4.5rem, 16vw, 7.5rem);
-  font-weight: 200;
+  font-size: clamp(4.5rem, 15vw, 6.75rem);
+  font-weight: 400;
   line-height: 1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
+  color: var(--accent);
   font-variant-numeric: tabular-nums;
 }
 
 .condition {
-  margin: 0.5rem 0 0;
-  font-size: 1.25rem;
+  grid-area: condition;
+  margin: 0.4rem 0 0;
+  font-size: 1.15rem;
+  color: rgba(255, 255, 255, 0.94);
 }
 
-/* Details grid: two columns on phones, three on wider screens.
-   Every item gets a thin line underneath, so any number of items stays tidy. */
+/* Details read as a simple list: "Label: value" */
 .details {
+  grid-area: details;
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  column-gap: 1.5rem;
-  margin: 1.5rem 0 0;
-  border-top: 1px solid var(--line);
+  grid-template-columns: 1fr;
+  gap: 0.5rem 2.5rem;
+  margin: 1.75rem 0 0;
+  font-size: 0.92rem;
 }
 
-.details>div {
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--line);
+.details > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.4rem;
 }
 
 .details dt {
-  font-size: 0.875rem;
-  color: var(--ink-soft);
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.details dt::after {
+  content: ":";
 }
 
 .details dd {
   margin: 0;
-  font-size: 1.125rem;
-  font-weight: 600;
+  font-weight: 700;
+  color: #ffffff;
 }
 
 /* ==========================================================
-   7. FORECAST: one panel, one row per day on phones
+   7. FORECAST BAND
+   The band is full width even though its content is not: the large
+   box-shadow paints the same color far to the left and right, and
+   clip-path cuts it off above and below the band.
+   The heading imitates the "TODAY" tab of the reference: small yellow
+   capitals, a hairline across, and a short yellow underline with a notch.
    ========================================================== */
+.forecast {
+  flex: 1;
+  padding-bottom: 2.5rem;
+  color: var(--band-text);
+  background: var(--band);
+  box-shadow: 0 0 0 100vmax var(--band);
+  clip-path: inset(0 -100vmax);
+}
+
 .forecast h2 {
-  margin: 0 0 0.75rem;
-  font-size: 1rem;
-  font-weight: 600;
+  position: relative;
+  margin: 0 0 1.5rem;
+  padding: 0.5rem 0 1rem 1.5rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--band-accent);
+  background: linear-gradient(var(--band-line), var(--band-line)) left bottom / 100% 1px no-repeat;
+}
+
+/* Short underline under the heading */
+.forecast h2::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 10rem;
+  height: 2px;
+  background: var(--band-accent);
+}
+
+/* Small notch on the underline */
+.forecast h2::before {
+  content: "";
+  position: absolute;
+  left: 2.4rem;
+  bottom: 1px;
+  border: 5px solid transparent;
+  border-top: 0;
+  border-bottom-color: var(--band-accent);
 }
 
 .forecast-list {
   margin: 0;
   padding: 0;
   list-style: none;
-  overflow: hidden;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: calc(var(--radius) + 4px);
 }
 
+/* Phones: one row per day */
 .forecast-day {
   display: grid;
-  grid-template-columns: 3.5rem 2.25rem 1fr auto;
+  grid-template-columns: 4rem 2.5rem 1fr auto;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.85rem 1rem;
+  padding: 0.85rem 0.25rem;
+  border-top: 1px solid var(--band-line);
 }
 
-.forecast-day+.forecast-day {
-  border-top: 1px solid var(--line);
+.forecast-day:first-child {
+  border-top: 0;
 }
 
 .forecast-day time {
-  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.forecast-day:first-child time {
+  color: var(--band-accent);
 }
 
 .forecast-day .icon {
-  font-size: 1.5rem;
+  font-size: 1.6rem;
+  line-height: 1;
 }
 
 .forecast-condition {
   margin: 0;
-  color: var(--ink-soft);
+  font-size: 0.85rem;
+  color: var(--band-soft);
 }
 
 .forecast-temps {
   display: flex;
   gap: 0.75rem;
   margin: 0;
+  font-size: 0.9rem;
   font-variant-numeric: tabular-nums;
 }
 
 .temp-max {
-  font-weight: 600;
-  color: var(--hot);
+  font-weight: 700;
 }
 
 .temp-min {
-  color: var(--cool);
+  color: var(--band-soft);
 }
 
 /* ==========================================================
    8. FOOTER
    ========================================================== */
 .site-footer {
-  padding: 1.5rem 1.25rem;
-  font-size: 0.875rem;
+  padding: 1.5rem 1.25rem 2.25rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.03em;
   text-align: center;
-  color: var(--ink-soft);
+  color: var(--band-soft);
+  background: var(--band);
 }
 
 .site-footer p {
   margin: 0;
+}
+
+.site-footer p + p {
   margin-top: 0.25rem;
 }
 
 .site-footer a {
-  color: var(--accent);
+  color: var(--band-accent);
 }
 
 /* ==========================================================
    9. WIDER SCREENS AND MOTION PREFERENCES
    ========================================================== */
-@media (min-width: 40rem) {
+@media (min-width: 36rem) {
   .details {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, minmax(0, max-content));
   }
 }
 
-/* Forecast turns into a row of columns, one per day */
-@media (min-width: 48rem) {
+@media (min-width: 52rem) {
+  /* Forecast: seven columns, like the reference. Order inside each day:
+     weekday, min/max, icon, condition */
   .forecast-list {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    padding-inline: 1.5rem;
   }
 
   .forecast-day {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    gap: 0.35rem;
-    padding: 1.25rem 0.5rem;
-    text-align: center;
-  }
-
-  .forecast-day+.forecast-day {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.5rem 0.75rem 0.5rem 0;
     border-top: 0;
-    border-left: 1px solid var(--line);
   }
 
-  .forecast-condition {
-    font-size: 0.875rem;
+  .forecast-day time { order: 1; font-size: 1rem; }
+  .forecast-temps    { order: 2; }
+  .forecast-day .icon { order: 3; margin-top: 0.6rem; font-size: 2.1rem; }
+  .forecast-condition { order: 4; max-width: 8rem; }
+
+  /* min above max, each with a small label */
+  .forecast-temps {
+    flex-direction: column-reverse;
+    gap: 0.1rem;
+    font-size: 0.8rem;
+  }
+
+  .temp-max,
+  .temp-min {
+    font-weight: 700;
+    color: var(--band-text);
+  }
+
+  .temp-max::before,
+  .temp-min::before {
+    font-weight: 400;
+    color: var(--band-soft);
+  }
+
+  .temp-max::before { content: "max. "; }
+  .temp-min::before { content: "min. "; }
+}
+
+@media (min-width: 64rem) {
+  body {
+    --orb-r: 5.2rem;
+    --orb-x: 70%;
+    --orb-y: 44%;
+  }
+
+  body[data-time="night"] {
+    --orb-r: 3.2rem;
+  }
+
+  .site-header {
+    padding-block: 1.5rem 0;
+  }
+
+  /* title | search | units | ........ | theme button */
+  .search-form {
+    order: 2;
+    flex: 0 1 28rem;
+  }
+
+  .unit-toggle {
+    order: 3;
+  }
+
+  .theme-toggle {
+    order: 4;
+  }
+
+  .recent {
+    order: 5;
+  }
+
+  .current {
+    grid-template-columns: 6.5rem auto minmax(0, 1fr);
+    grid-template-areas:
+      "icon location  details"
+      "icon date      details"
+      "icon temp      details"
+      "icon condition details";
+    column-gap: 2.5rem;
+    padding-block: clamp(9rem, 17vw, 15rem) 3.5rem;
+  }
+
+  .current .icon {
+    grid-row: 1 / span 4;
+    font-size: 4.5rem;
+  }
+
+  .details {
+    align-self: center;
+    margin: 0;
+  }
+}
+
+@media (min-width: 87rem) {
+  body::after {
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
   }
 }
 

@@ -1,10 +1,7 @@
 "use strict";
 
 /* ==========================================================
-   Weatherly: script.js (loaded with "defer" from index.html)
-
-   Main flow
-     place (typed city OR saved place) -> forecast API -> render
+   Weatherly: script.js 
 
    New in this version
      - °C/°F and km/h/mph toggle (converted locally, no new request)
@@ -396,13 +393,10 @@ function setUnits(units) {
 }
 
 /* FEATURE: manual light/dark theme */
-const systemDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
-
-// The theme actually in effect: the manual choice if there is one, otherwise the system's
+// Dark is the default look. Choosing light sets data-theme="light" on <html>,
+// which switches the forecast area and footer to their light colors in style.css.
 function getEffectiveTheme() {
-  const manual = document.documentElement.dataset.theme;
-  if (manual === "light" || manual === "dark") return manual;
-  return systemDarkQuery.matches ? "dark" : "light";
+  return document.documentElement.dataset.theme === "light" ? "light" : "dark";
 }
 
 function updateThemeButton() {
@@ -519,8 +513,6 @@ unitButtons.forEach((button) => {
 });
 
 themeToggleBtn.addEventListener("click", toggleTheme);
-// If the user never picked a theme manually, follow the system when it changes
-systemDarkQuery.addEventListener("change", updateThemeButton);
 
 // Event delegation: one listener on the list handles every chip, including
 // chips that are created later, instead of attaching a listener to each one.

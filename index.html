@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   ============================================================
-  WEATHERLY: index.html 
+  WEATHERLY: index.html  
   ============================================================
 
   FEATURES ADDED IN THIS VERSION (and where they live in this file)
@@ -27,6 +27,10 @@
     Step 10  7-day forecast
     Step 11  Footer with the required API credit
 
+  A NOTE ON PLACEHOLDER VALUES
+  Values such as "18°C" or "Islamabad" are fake sample data so you can see the
+  layout without running the script. script.js overwrites them as soon as the
+  real weather arrives.
 -->
 
 <!--
@@ -44,7 +48,6 @@
 
   <!-- Makes the page use the real screen width on phones instead of a zoomed-out desktop layout. -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="Author" content="Muhammad Usama">
 
   <title>Weatherly</title>
 
@@ -58,7 +61,7 @@
       - "weatherly:theme" is the same storage key that script.js writes.
       - The try/catch is required because some browsers block localStorage
         (private mode, strict privacy settings). If it fails, we simply do nothing
-        and the page follows the visitor's system theme instead.
+        and the page simply uses the default dark look instead.
       - It only accepts "light" or "dark", so a corrupted value can never apply.
   -->
   <script>
@@ -69,7 +72,7 @@
           document.documentElement.setAttribute("data-theme", saved);
         }
       } catch (error) {
-        /* Storage is unavailable: fall back to the system theme. */
+        /* Storage is unavailable: keep the default dark theme. */
       }
     })();
   </script>
