@@ -4,12 +4,12 @@
    Weatherly: script.js 
 
    New in this version
-     - °C/°F and km/h/mph toggle (converted locally, no new request)
-     - Manual light/dark theme, remembered
-     - Recent searches and last city, saved in localStorage
-     - Extra details: pressure, visibility, UV, rain chance, sunrise, sunset
-     - Sky background that follows the weather and day/night
-     - Clear (x) button in the search box
+- °C/°F and km/h/mph toggle (converted locally, no new request)
+- Manual light/dark theme, remembered
+- Recent searches and last city, saved in localStorage
+- Extra details: pressure, visibility, UV, rain chance, sunrise, sunset
+- Sky background that follows the weather and day/night
+- Clear (x) button in the search box
 
    Data: Open-Meteo (no API key needed)
    ========================================================== */
@@ -338,7 +338,7 @@ function renderCurrent(place, forecast, units) {
 
 function renderForecast(forecast, units) {
   const { daily } = forecast;
-  forecastListEl.replaceChildren(); // remove the sample items or the previous search
+  const fragment = document.createDocumentFragment();
 
   daily.time.forEach((date, i) => {
     const { text, icon } = describeWeather(daily.weather_code[i]);
@@ -363,8 +363,10 @@ function renderForecast(forecast, units) {
     temps.append(max, min);
 
     li.append(time, iconEl, condition, temps);
-    forecastListEl.append(li);
+    fragment.append(li);
   });
+
+  forecastListEl.replaceChildren(fragment); // single DOM update to reduce reflow/layout shift
 }
 
 // Draws everything from one stored result. Because it needs no network, it can
@@ -372,7 +374,9 @@ function renderForecast(forecast, units) {
 function renderAll({ place, forecast }) {
   renderCurrent(place, forecast, state.units);
   renderForecast(forecast, state.units);
-  applySkyTheme(forecast.current.weather_code, forecast.current.is_day !== 0);
+  requestAnimationFrame(() => {
+    applySkyTheme(forecast.current.weather_code, forecast.current.is_day !== 0);
+  });
 }
 
 /* ---------- STEP 10: Features ---------- */
@@ -426,8 +430,8 @@ function rememberPlace(place) {
 }
 
 function renderRecent() {
-  recentListEl.replaceChildren();
   recentEl.hidden = state.recent.length === 0; // hide the whole row when empty
+  const fragment = document.createDocumentFragment();
 
   state.recent.forEach((place, index) => {
     const li = createEl("li");
@@ -436,8 +440,10 @@ function renderRecent() {
     chip.dataset.index = String(index); // which saved place this button stands for
     chip.title = placeLabel(place); // full name on hover
     li.append(chip);
-    recentListEl.append(li);
+    fragment.append(li);
   });
+
+  recentListEl.replaceChildren(fragment);
 }
 
 function clearRecent() {
