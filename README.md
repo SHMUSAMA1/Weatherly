@@ -7,7 +7,8 @@ A weather website with a golden-hour mountain design, built with vanilla HTML, C
 
 **Live demo:** [https://shmusama1.github.io/Weatherly/](https://shmusama1.github.io/Weatherly/)
 
-![Weatherly screenshot](screenshot.jpeg)
+![Weatherly screenshot](LIGHT.jpeg)
+![Weatherly screenshot](DARK.jpeg)
 
 ## Features
 
