@@ -3,7 +3,7 @@
    ========================================================== */
 
 :root {
-  --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
 
   /* Colors of the page below the scene (dark theme = default) */
   --base: #14110f;
