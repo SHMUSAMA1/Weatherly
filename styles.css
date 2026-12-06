@@ -1,6 +1,8 @@
 /* ==========================================================
    Weatherly: style.css  (golden-hour mountain design)
 
+   This file only changes how the existing page looks. It adds no
+   features and needs no changes to index.html.
 
    Sections
      1. Design tokens (dark default, light variant)
@@ -65,13 +67,19 @@
   display: none !important;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  /* stops phones from enlarging text in landscape */
+}
+
 body {
   margin: 0;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   position: relative;
-  isolation: isolate; /* keeps the scene layers (z-index -1) inside the page */
+  isolation: isolate;
+  /* keeps the scene layers (z-index -1) inside the page */
   font-family: var(--font);
   line-height: 1.5;
   color: #ffffff;
@@ -86,7 +94,7 @@ body {
 
 /* Text that stays available to screen readers but is not drawn */
 .search-form label,
-.current > h2 {
+.current>h2 {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -179,28 +187,42 @@ body::after {
 
 /* ---- Weather (daytime) ---- */
 body[data-weather="cloudy"] {
-  --sky-top: #b3a5a6; --sky-mid: #c9bcb8; --sky-low: #ded2c8;
+  --sky-top: #b3a5a6;
+  --sky-mid: #c9bcb8;
+  --sky-low: #ded2c8;
   --orb-a: 0.35;
   --mountain: #4a5069;
 }
+
 body[data-weather="fog"] {
-  --sky-top: #b9bec4; --sky-mid: #ced2d6; --sky-low: #e2e4e6;
+  --sky-top: #b9bec4;
+  --sky-mid: #ced2d6;
+  --sky-low: #e2e4e6;
   --orb-a: 0.2;
   --mountain: #5a6178;
 }
+
 body[data-weather="rain"] {
-  --sky-top: #66768d; --sky-mid: #8392a6; --sky-low: #a1adbc;
+  --sky-top: #66768d;
+  --sky-mid: #8392a6;
+  --sky-low: #a1adbc;
   --orb-a: 0;
   --mountain: #2f3850;
   --ink-rgb: 255, 255, 255;
 }
+
 body[data-weather="snow"] {
-  --sky-top: #a9bbd0; --sky-mid: #c6d4e3; --sky-low: #e0e8f1;
+  --sky-top: #a9bbd0;
+  --sky-mid: #c6d4e3;
+  --sky-low: #e0e8f1;
   --orb-a: 0;
   --mountain: #55627e;
 }
+
 body[data-weather="storm"] {
-  --sky-top: #46425f; --sky-mid: #5e5978; --sky-low: #7a7692;
+  --sky-top: #46425f;
+  --sky-mid: #5e5978;
+  --sky-low: #7a7692;
   --orb-a: 0;
   --mountain: #232842;
   --ink-rgb: 255, 255, 255;
@@ -208,24 +230,32 @@ body[data-weather="storm"] {
 
 /* ---- Night: a deep indigo sky and a small pale moon ---- */
 body[data-time="night"] {
-  --sky-top: #0f1530; --sky-mid: #1e2850; --sky-low: #3a4577;
+  --sky-top: #0f1530;
+  --sky-mid: #1e2850;
+  --sky-low: #3a4577;
   --orb-rgb: 226, 232, 255;
   --orb-a: 1;
   --orb-r: 2.4rem;
   --mountain: #080b18;
   --ink-rgb: 255, 255, 255;
 }
+
 /* Cloudy, foggy, rainy or snowy nights: no moon, a flatter sky */
 body[data-time="night"][data-weather="cloudy"],
 body[data-time="night"][data-weather="fog"],
 body[data-time="night"][data-weather="rain"],
 body[data-time="night"][data-weather="snow"] {
-  --sky-top: #151a29; --sky-mid: #232a3d; --sky-low: #3a4256;
+  --sky-top: #151a29;
+  --sky-mid: #232a3d;
+  --sky-low: #3a4256;
   --orb-a: 0;
   --mountain: #090c16;
 }
+
 body[data-time="night"][data-weather="storm"] {
-  --sky-top: #14122a; --sky-mid: #231f40; --sky-low: #3a3560;
+  --sky-top: #14122a;
+  --sky-mid: #231f40;
+  --sky-low: #3a3560;
   --orb-a: 0;
   --mountain: #07081a;
 }
@@ -392,7 +422,7 @@ body[data-time="night"][data-weather="storm"] {
   padding-left: 0;
 }
 
-.unit-btn + .unit-btn {
+.unit-btn+.unit-btn {
   border-left: 1px solid rgba(var(--ink-rgb), 0.45);
 }
 
@@ -453,6 +483,10 @@ body[data-time="night"][data-weather="storm"] {
 }
 
 .chip {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 0.25rem 0.85rem;
   font: inherit;
   font-size: 0.8rem;
@@ -514,7 +548,7 @@ body[data-time="night"][data-weather="storm"] {
 
 .current {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   grid-template-areas:
     "location location"
     "date     date"
@@ -540,6 +574,7 @@ body[data-time="night"][data-weather="storm"] {
 .location {
   grid-area: location;
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: 0.8rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -590,7 +625,7 @@ body[data-time="night"][data-weather="storm"] {
   font-size: 0.92rem;
 }
 
-.details > div {
+.details>div {
   display: flex;
   flex-wrap: wrap;
   gap: 0 0.4rem;
@@ -670,7 +705,7 @@ body[data-time="night"][data-weather="storm"] {
 /* Phones: one row per day */
 .forecast-day {
   display: grid;
-  grid-template-columns: 4rem 2.5rem 1fr auto;
+  grid-template-columns: 4rem 2.5rem minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.75rem;
   padding: 0.85rem 0.25rem;
@@ -700,6 +735,7 @@ body[data-time="night"][data-weather="storm"] {
   margin: 0;
   font-size: 0.85rem;
   color: var(--band-soft);
+  overflow-wrap: anywhere;
 }
 
 .forecast-temps {
@@ -734,7 +770,7 @@ body[data-time="night"][data-weather="storm"] {
   margin: 0;
 }
 
-.site-footer p + p {
+.site-footer p+p {
   margin-top: 0.25rem;
 }
 
@@ -743,15 +779,145 @@ body[data-time="night"][data-weather="storm"] {
 }
 
 /* ==========================================================
-   9. WIDER SCREENS AND MOTION PREFERENCES
+   9. RESPONSIVE BREAKPOINTS
+   The base styles above are for small phones. Each block below adds or
+   changes layout once the screen is at least that wide (1rem = 16px):
+     <  24rem  (under 384px)  very small phones: tighter spacing
+     >= 36rem  (576px)        details list in two columns
+     >= 44rem  (704px)        hero: icon | temperature | details side by side
+     >= 48rem  (768px)        header on one row, larger sun
+     >= 52rem  (832px)        forecast becomes seven columns
+     >= 64rem  (1024px)       roomier hero
+     >= 87rem  (1392px)       mountains stretch to the full width
    ========================================================== */
+
+/* Very small phones (down to 280px) */
+@media (max-width: 23.99rem) {
+
+  .site-header,
+  main {
+    padding-inline: 1rem;
+  }
+
+  .site-header {
+    gap: 0.6rem 1rem;
+  }
+
+  .search-form {
+    gap: 0.5rem;
+  }
+
+  .search-form button[type="submit"] {
+    padding: 0.5rem 0.85rem;
+    letter-spacing: 0.1em;
+  }
+
+  .current {
+    column-gap: 0.75rem;
+  }
+
+  .current .icon {
+    font-size: 3rem;
+  }
+
+  .temp {
+    font-size: 3.75rem;
+  }
+
+  .forecast h2 {
+    padding-left: 1rem;
+  }
+
+  .forecast h2::before {
+    left: 1.9rem;
+  }
+
+  .forecast-day {
+    grid-template-columns: 3.25rem 2rem minmax(0, 1fr) auto;
+    gap: 0.5rem;
+    padding-inline: 0;
+  }
+
+  .forecast-temps {
+    gap: 0.5rem;
+  }
+}
+
 @media (min-width: 36rem) {
   .details {
     grid-template-columns: repeat(2, minmax(0, max-content));
   }
 }
 
+/* Tablets: the hero puts the icon, temperature and details side by side.
+   The top padding is a share of the scene height, so the text always lands
+   on the mountains whatever the screen width. */
+@media (min-width: 44rem) {
+  .current {
+    grid-template-columns: 5rem fit-content(24rem) minmax(0, 1fr);
+    /* A fifth, flexible row lets the tall details list grow without
+       stretching the gaps between the place, date and temperature */
+    grid-template-areas:
+      "icon location  details"
+      "icon date      details"
+      "icon temp      details"
+      "icon condition details"
+      ".    .         details";
+    grid-template-rows: auto auto auto auto 1fr;
+    column-gap: 1.75rem;
+    padding-block: calc(var(--hero-h) * 0.425) 3rem;
+  }
+
+  .current .icon {
+    grid-row: 1 / span 4;
+    font-size: 4rem;
+  }
+
+  /* One column here: the details column is still narrow */
+  .details {
+    grid-template-columns: 1fr;
+    align-self: start;
+    margin: 0;
+  }
+}
+
+/* Header on one row: title | search | units | ........ | theme button */
+@media (min-width: 48rem) {
+  body {
+    --orb-r: 5.2rem;
+    --orb-x: 70%;
+    --orb-y: 44%;
+  }
+
+  body[data-time="night"] {
+    --orb-r: 3.2rem;
+  }
+
+  .site-header {
+    padding-block: 1.5rem 0;
+  }
+
+  .search-form {
+    order: 2;
+    flex: 1 1 14rem;
+    max-width: 28rem;
+  }
+
+  .unit-toggle {
+    order: 3;
+  }
+
+  .theme-toggle {
+    order: 4;
+  }
+
+  .recent {
+    order: 5;
+  }
+}
+
 @media (min-width: 52rem) {
+
   /* Forecast: seven columns, like the reference. Order inside each day:
      weekday, min/max, icon, condition */
   .forecast-list {
@@ -769,10 +935,25 @@ body[data-time="night"][data-weather="storm"] {
     border-top: 0;
   }
 
-  .forecast-day time { order: 1; font-size: 1rem; }
-  .forecast-temps    { order: 2; }
-  .forecast-day .icon { order: 3; margin-top: 0.6rem; font-size: 2.1rem; }
-  .forecast-condition { order: 4; max-width: 8rem; }
+  .forecast-day time {
+    order: 1;
+    font-size: 1rem;
+  }
+
+  .forecast-temps {
+    order: 2;
+  }
+
+  .forecast-day .icon {
+    order: 3;
+    margin-top: 0.6rem;
+    font-size: 2.1rem;
+  }
+
+  .forecast-condition {
+    order: 4;
+    max-width: 8rem;
+  }
 
   /* min above max, each with a small label */
   .forecast-temps {
@@ -793,62 +974,40 @@ body[data-time="night"][data-weather="storm"] {
     color: var(--band-soft);
   }
 
-  .temp-max::before { content: "max. "; }
-  .temp-min::before { content: "min. "; }
+  .temp-max::before {
+    content: "max. ";
+  }
+
+  .temp-min::before {
+    content: "min. ";
+  }
 }
 
 @media (min-width: 64rem) {
-  body {
-    --orb-r: 5.2rem;
-    --orb-x: 70%;
-    --orb-y: 44%;
-  }
-
-  body[data-time="night"] {
-    --orb-r: 3.2rem;
-  }
-
-  .site-header {
-    padding-block: 1.5rem 0;
-  }
-
-  /* title | search | units | ........ | theme button */
   .search-form {
-    order: 2;
     flex: 0 1 28rem;
   }
 
-  .unit-toggle {
-    order: 3;
-  }
-
-  .theme-toggle {
-    order: 4;
-  }
-
-  .recent {
-    order: 5;
-  }
-
   .current {
-    grid-template-columns: 6.5rem auto minmax(0, 1fr);
+    grid-template-columns: 6.5rem fit-content(24rem) minmax(0, 1fr);
     grid-template-areas:
       "icon location  details"
       "icon date      details"
       "icon temp      details"
       "icon condition details";
+    grid-template-rows: none;
     column-gap: 2.5rem;
-    padding-block: clamp(9rem, 17vw, 15rem) 3.5rem;
+    padding-block: calc(var(--hero-h) * 0.425) 3.5rem;
   }
 
   .current .icon {
-    grid-row: 1 / span 4;
     font-size: 4.5rem;
   }
 
+  /* Two short columns: centered against the temperature block */
   .details {
+    grid-template-columns: repeat(2, minmax(0, max-content));
     align-self: center;
-    margin: 0;
   }
 }
 
